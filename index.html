@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Online | Miyabi Sushi</title>
+    <style>
+        :root { --primary: #E71D36; --dark: #2B2D42; --light: #f8f9fa; }
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 0; padding: 0; background-color: var(--light); color: #333; padding-bottom: 80px; }
+        
+        /* 头部样式 */
+        header { background-color: white; padding: 15px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; }
+        .logo { width: 60px; height: auto; margin-bottom: 5px; }
+        h1 { margin: 0; color: var(--dark); font-size: 1.5rem; }
+        .info { font-size: 0.9rem; color: #666; margin-top: 5px; }
+        .info span { display: block; }
+        
+        /* 优惠横幅 */
+        .promo-banner { background-color: var(--primary); color: white; text-align: center; padding: 8px; font-size: 0.85rem; font-weight: bold; }
+
+        /* 菜单区域 */
+        .container { max-width: 800px; margin: 0 auto; padding: 15px; }
+        .category-title { border-left: 5px solid var(--primary); padding-left: 10px; margin-top: 30px; margin-bottom: 15px; color: var(--dark); text-transform: uppercase; }
+        
+        .menu-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        @media(min-width: 600px) { .menu-grid { grid-template-columns: 1fr 1fr; } }
+
+        .item-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .item-info h3 { margin: 0 0 5px 0; font-size: 1rem; }
+        .item-desc { font-size: 0.8rem; color: #888; margin-bottom: 5px; display: block; max-width: 200px;}
+        .item-price { color: var(--primary); font-weight: bold; }
+        
+        .add-btn { background-color: var(--dark); color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-size: 0.9rem; }
+        .add-btn:active { transform: scale(0.95); }
+
+        /* 底部购物车 */
+        .cart-bar { position: fixed; bottom: 0; left: 0; width: 100%; background-color: white; border-top: 1px solid #ddd; padding: 15px; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; }
+        .cart-total { font-weight: bold; font-size: 1.1rem; }
+        .cart-details { font-size: 0.8rem; color: #666; }
+        .checkout-btn { background-color: var(--primary); color: white; border: none; padding: 10px 25px; border-radius: 25px; font-weight: bold; font-size: 1rem; cursor: pointer; }
+
+        /* 弹窗 */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 20px; border-radius: 10px; width: 90%; max-width: 400px; max-height: 80vh; overflow-y: auto; }
+        .order-list { list-style: none; padding: 0; margin: 10px 0; border-top: 1px solid #eee; border-bottom: 1px solid #eee; }
+        .order-list li { padding: 10px 0; display: flex; justify-content: space-between; border-bottom: 1px dotted #eee; }
+        .bonus-item { color: var(--primary); font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <div class="promo-banner">
+        🔥 FREE California Roll over $25 | FREE Dynamite Roll over $35 (Take out only)
+    </div>
+
+    <header>
+        <h1>Miyabi Sushi</h1>
+        <div class="info">
+            <span>📍 2429 N Atlantic Ave #40, Daytona Beach</span>
+            <span>📞 (386) 333-9835</span>
+            <span>🕒 Mon-Thur 11-10 | Fri-Sat 11-11 | Sun 12-10</span>
+        </div>
+    </header>
+
+    <div class="container" id="menu-container">
+        </div>
+
+    <div class="cart-bar">
+        <div>
+            <div class="cart-total">Total: $<span id="total-price">0.00</span></div>
+            <div class="cart-details"><span id="cart-count">0</span> items</div>
+        </div>
+        <button class="checkout-btn" onclick="showOrder()">Review Order</button>
+    </div>
+
+    <div class="modal" id="orderModal">
+        <div class="modal-content">
+            <h2>Your Order</h2>
+            <ul class="order-list" id="modal-list"></ul>
+            <div style="text-align: right; font-weight: bold; margin-bottom: 15px;">
+                Total: $<span id="modal-total">0.00</span>
+            </div>
+            <p style="font-size: 0.8rem; color: #666;">*Click below to generate text for phone order or messaging.</p >
+            <div style="display: flex; gap: 10px;">
+                <button class="checkout-btn" onclick="closeModal()" style="background-color: #999; flex: 1;">Close</button>
+                <button class="checkout-btn" onclick="alert('请照着清单拨打电话订餐：(386) 333-9835')" style="flex: 2;">Call to Order</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. 菜单数据 (我根据你的图片录入了部分数据，你可以照着格式继续添加)
+        const menuData = [
+            {
+                category: "Lunch Special (11am-3pm)",
+                items: [
+                    { name: "Hibachi Chicken Lunch", price: 12.00, desc: "Soup or Salad, Rice" },
+                    { name: "Hibachi Steak Lunch", price: 12.50, desc: "Soup or Salad, Rice" },
+                    { name: "Sushi Lunch", price: 13.00, desc: "6 pcs sushi + California roll" },
+                    { name: "Sashimi Lunch", price: 15.00, desc: "10 pcs assorted raw fish" },
+                    { name: "Any 2 Rolls Lunch", price: 11.00, desc: "Choice from Maki list" },
+                    { name: "Any 3 Rolls Lunch", price: 14.00, desc: "Choice from Maki list" }
+                ]
+            },
+            {
+                category: "Appetizers",
+                items: [
+                    { name: "Edamame", price: 6.00, desc: "Add Spicy Garlic +$1" },
+                    { name: "Gyoza (Fried or Steam)", price: 5.75, desc: "Japanese pork dumpling" },
+                    { name: "Harumaki (5 pcs)", price: 5.25, desc: "Japanese spring roll" },
+                    { name: "Krab Stick Tempura", price: 6.75, desc: "" }
+                ]
+            },
+            {
+                category: "Soup & Salad",
+                items: [
+                    { name: "Miso Soup", price: 2.50, desc: "" },
+                    { name: "House Salad", price: 2.95, desc: "" },
+                    { name: "Seaweed Salad", price: 5.95, desc: "" },
+                    { name: "Avocado Salad", price: 5.95, desc: "" }
+                ]
+            },
+            {
+                category: "Classic Rolls / Hand Rolls",
+                items: [
+                    { name: "California Roll", price: 6.45, desc: "" },
+                    { name: "Spicy Tuna Roll", price: 7.25, desc: "" },
+                    { name: "Philly Roll", price: 7.25, desc: "Krab meat, cream cheese" },
+                    { name: "Shrimp Tempura Roll", price: 7.25, desc: "" },
+                    { name: "Eel Avocado Roll", price: 7.45, desc: "" }
+                ]
+            },
+            {
+                category: "Signature Rolls",
+                items: [
+                    { name: "Miyabi Roll", price: 15.00, desc: "Tempura shrimp, spicy tuna, mango" },
+                    { name: "Monster Roll", price: 13.45, desc: "Spicy salmon, cucumber, topped eel avocado" },
+                    { name: "Sweet Heart", price: 14.45, desc: "Spicy tuna, avocado wrapped in soy paper" },
+                    { name: "Sex on the Beach", price: 14.45, desc: "Shrimp tempura, spicy tuna inside" }
+                ]
+            },
+            {
+                category: "Hibachi Dinner",
+                items: [
+                    { name: "Hibachi Chicken", price: 17.00, desc: "Soup, Salad, Rice" },
+                    { name: "Hibachi Steak", price: 20.50, desc: "Soup, Salad, Rice" },
+                    { name: "Hibachi Shrimp", price: 21.50, desc: "Soup, Salad, Rice" }
+                ]
+            }
+        ];
+
+        // 2. 初始化购物车
+        let cart = [];
+
+        // 3. 渲染菜单
+        function renderMenu() {
+            const container = document.getElementById('menu-container');
+            menuData.forEach(cat => {
+                const section = document.createElement('div');
+                section.innerHTML = `<h2 class="category-title">${cat.category}</h2>`;
+                
+                const grid = document.createElement('div');
+                grid.className = 'menu-grid';
+                
+                cat.items.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    card.innerHTML = `
+                        <div class="item-info">
+                            <h3>${item.name}</h3>
+                            <small class="item-desc">${item.desc}</small>
+                            <div class="item-price">$${item.price.toFixed(2)}</div>
+                        </div>
+                        <button class="add-btn" onclick="addToCart('${item.name}', ${item.price})">ADD +</button>
+                    `;
+                    grid.appendChild(card);
+                });
+                
+                section.appendChild(grid);
+                container.appendChild(section);
+            });
+        }
+
+        // 4. 购物车逻辑
+        function addToCart(name, price) {
+            cart.push({ name, price });
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            document.getElementById('total-price').innerText = total.toFixed(2);
+            document.getElementById('cart-count').innerText = cart.length;
+        }
+
+        // 5. 显示订单详情 (包含满赠逻辑)
+        function showOrder() {
+            const list = document.getElementById('modal-list');
+            list.innerHTML = '';
+            let total = 0;
+
+            // 列出已点菜品
+            cart.forEach(item => {
+                total += item.price;
+                list.innerHTML += `<li><span>${item.name}</span> <span>$${item.price.toFixed(2)}</span></li>`;
+            });
+
+            // 满赠逻辑 (根据菜单右下角的 Coupon)
+            // 满25送加州卷，满35送Dynamite卷 (通常不可叠加，取最高，这里逻辑设定为取最高级的一个)
+            if (total >= 35) {
+                list.innerHTML += `<li class="bonus-item"><span>🎁 FREE Dynamite Roll (Coupon)</span> <span>$0.00</span></li>`;
+            } else if (total >= 25) {
+                list.innerHTML += `<li class="bonus-item"><span>🎁 FREE California Roll (Coupon)</span> <span>$0.00</span></li>`;
+            }
+
+            document.getElementById('modal-total').innerText = total.toFixed(2);
+            document.getElementById('orderModal').style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.getElementById('orderModal').style.display = 'none';
+        }
+
+        // 启动
+        renderMenu();
+    </script>
+</body>
+</html>
